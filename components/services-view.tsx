@@ -1,0 +1,32 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Plus, Scissors, Pencil, X, Save, Clock3, BadgeCheck } from "lucide-react";
+import { api, formatCurrency } from "@/src/lib/client";
+
+type Service = { id_servico: number; nome: string; descricao: string | null; duracao_minutos: number; preco: number | string; ativo: number };
+type FormValues = { nome: string; descricao: string; duracao_minutos: number; preco: number; ativo: boolean };
+const emptyForm: FormValues = { nome: "", descricao: "", duracao_minutos: 30, preco: 0, ativo: true };
+
+export function ServicesView() {
+  const [items, setItems] = useState<Service[]>([]);
+  const [form, setForm] = useState<FormValues>(emptyForm);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const load = useCallback(async () => { try { setItems(await api<Service[]>("/api/servicos")); } catch (e) { setError(e instanceof Error ? e.message : "Falha ao carregar serviços."); } }, []);
+  useEffect(() => { void load(); }, [load]);
+  function edit(item?: Service) { setEditing(item?.id_servico ?? null); setForm(item ? { nome: item.nome, descricao: item.descricao ?? "", duracao_minutos: Number(item.duracao_minutos), preco: Number(item.preco), ativo: Boolean(item.ativo) } : emptyForm); setError(""); setOpen(true); }
+  async function save(event: FormEvent) { event.preventDefault(); setBusy(true); setError(""); setMessage(""); try { await api(editing ? `/api/servicos/${editing}` : "/api/servicos", { method: editing ? "PUT" : "POST", body: JSON.stringify(form) }); setOpen(false); setMessage(editing ? "Serviço atualizado." : "Serviço cadastrado."); await load(); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar."); } finally { setBusy(false); } }
+  async function toggle(item: Service) { try { await api(`/api/servicos/${item.id_servico}`, { method: "PUT", body: JSON.stringify({ nome: item.nome, descricao: item.descricao ?? "", duracao_minutos: Number(item.duracao_minutos), preco: Number(item.preco), ativo: !Boolean(item.ativo) }) }); setMessage("Disponibilidade atualizada."); await load(); } catch (e) { setError(e instanceof Error ? e.message : "Falha ao atualizar serviço."); } }
+
+  return <>
+    <div className="page-heading"><div><div className="eyebrow">CATÁLOGO DA BARBEARIA</div><h1>Serviços</h1><p>Gerencie os serviços, valores e duração dos atendimentos.</p></div><button className="button button-primary" onClick={() => edit()}><Plus size={17}/> Novo serviço</button></div>
+    {message && <div className="alert alert-success" role="status">{message}</div>}{error && !open && <div className="alert alert-error" role="alert">{error}</div>}
+    {items.length === 0 ? <section className="panel empty-state"><Scissors size={28}/><strong>Nenhum serviço cadastrado</strong><span>Inclua os serviços oferecidos pela barbearia para poder agendar atendimentos.</span><button className="button button-outline button-small" onClick={() => edit()}><Plus size={15}/> Cadastrar serviço</button></section> : <div className="service-grid">{items.map((item) => <article className={`service-card ${!item.ativo ? "service-inactive" : ""}`} key={item.id_servico}><div className="service-card-top"><div className="service-icon"><Scissors size={19}/></div><span className={`status ${item.ativo ? "status-active" : "status-inactive"}`}>{item.ativo ? "Ativo" : "Inativo"}</span></div><h2>{item.nome}</h2><p>{item.descricao || "Sem descrição cadastrada."}</p><div className="service-facts"><span><Clock3 size={15}/>{item.duracao_minutos} min</span><strong>{formatCurrency(item.preco)}</strong></div><div className="service-card-actions"><button className="button button-outline button-small" onClick={() => edit(item)}><Pencil size={14}/> Editar</button><button className="button button-quiet button-small" onClick={() => toggle(item)}>{item.ativo ? "Desativar" : "Ativar"}</button></div></article>)}</div>}
+    <div className="inline-help"><BadgeCheck size={16}/> Serviços inativos não aparecem na criação de novos agendamentos. Os registros antigos permanecem no histórico.</div>
+    {open && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}><section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="service-modal-title"><div className="modal-heading"><div><div className="eyebrow">CONFIGURAÇÃO DO CATÁLOGO</div><h2 id="service-modal-title">{editing ? "Editar serviço" : "Novo serviço"}</h2></div><button className="icon-button" aria-label="Fechar" onClick={() => setOpen(false)}><X size={19}/></button></div><form onSubmit={save} className="form-stack"><div className="form-field"><label htmlFor="service-name">Nome do serviço *</label><input id="service-name" required minLength={2} maxLength={80} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} placeholder="Ex.: Corte masculino"/></div><div className="form-field"><label htmlFor="service-description">Descrição</label><input id="service-description" maxLength={200} value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} placeholder="Detalhes do serviço (opcional)"/></div><div className="form-row"><div className="form-field"><label htmlFor="service-duration">Duração (minutos) *</label><input id="service-duration" type="number" required min={5} max={600} step={5} value={form.duracao_minutos} onChange={(e) => setForm({ ...form, duracao_minutos: Number(e.target.value) })}/></div><div className="form-field"><label htmlFor="service-price">Preço (R$) *</label><input id="service-price" type="number" required min={0} step="0.01" value={form.preco} onChange={(e) => setForm({ ...form, preco: Number(e.target.value) })}/></div></div><label className="checkbox-field"><input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })}/> Serviço disponível para agendamento</label>{error && <div role="alert" className="alert alert-error">{error}</div>}<div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setOpen(false)}>Cancelar</button><button className="button button-primary" disabled={busy}><Save size={16}/>{busy ? "Salvando..." : "Salvar serviço"}</button></div></form></section></div>}
+  </>;
+}

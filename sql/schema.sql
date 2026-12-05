@@ -1,0 +1,68 @@
+CREATE TABLE IF NOT EXISTS usuarios (
+  id_usuario BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(100) NOT NULL,
+  email VARCHAR(160) NOT NULL,
+  senha_hash VARCHAR(255) NOT NULL,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_usuario),
+  UNIQUE KEY uk_usuarios_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS clientes (
+  id_cliente BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(100) NOT NULL,
+  telefone VARCHAR(20) NOT NULL,
+  email VARCHAR(120) NULL,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_cliente),
+  KEY idx_clientes_nome (nome),
+  KEY idx_clientes_telefone (telefone)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS profissionais (
+  id_profissional BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(100) NOT NULL,
+  telefone VARCHAR(20) NULL,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_profissional),
+  KEY idx_profissionais_ativo (ativo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS servicos (
+  id_servico BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(80) NOT NULL,
+  descricao VARCHAR(200) NULL,
+  duracao_minutos SMALLINT UNSIGNED NOT NULL,
+  preco DECIMAL(10,2) NOT NULL,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_servico),
+  KEY idx_servicos_ativo (ativo),
+  CONSTRAINT chk_servico_duracao CHECK (duracao_minutos BETWEEN 5 AND 600),
+  CONSTRAINT chk_servico_preco CHECK (preco >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS agendamentos (
+  id_agendamento BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  data_hora DATETIME NOT NULL,
+  situacao ENUM('AGENDADO','CONCLUIDO','CANCELADO') NOT NULL DEFAULT 'AGENDADO',
+  observacao VARCHAR(250) NULL,
+  id_cliente BIGINT UNSIGNED NOT NULL,
+  id_profissional BIGINT UNSIGNED NOT NULL,
+  id_servico BIGINT UNSIGNED NOT NULL,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_agendamento),
+  KEY idx_agenda_data (data_hora),
+  KEY idx_agenda_profissional_data (id_profissional, data_hora),
+  KEY idx_agenda_cliente (id_cliente),
+  CONSTRAINT fk_agenda_cliente FOREIGN KEY (id_cliente) REFERENCES clientes (id_cliente) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_agenda_profissional FOREIGN KEY (id_profissional) REFERENCES profissionais (id_profissional) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_agenda_servico FOREIGN KEY (id_servico) REFERENCES servicos (id_servico) ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
