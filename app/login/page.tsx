@@ -36,7 +36,7 @@ export default function LoginPage() {
           {error && <div role="alert" className="alert alert-error">{error}</div>}
           <button className="button button-primary button-full" disabled={busy}>{busy ? "Entrando..." : <>Acessar painel <ArrowRight size={17}/></>}</button>
         </form>
-        <div className="login-hint">A conta inicial é criada durante a configuração do banco MySQL. Consulte o arquivo README para configurá-la.</div>
+        <div className="login-hint">{process.env.NEXT_PUBLIC_DEMO_MODE === "true" ? "Modo demonstração: use as credenciais informadas pelo administrador. Os dados de teste ficam salvos neste navegador." : "A conta inicial é criada durante a configuração do banco MySQL. Consulte o arquivo README para configurá-la."}</div>
       </div>
       <div className="login-copyright">© {new Date().getFullYear()} BarberFlow. Sistema de Gestão de Barbearia.</div>
     </section>

@@ -64,7 +64,7 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
           <div className="topbar-date">{new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "long" }).format(new Date())}</div>
         </header>
         <div className="page-content">{children}</div>
-        <footer className="app-footer">BarberFlow <span>•</span> Sistema de Gestão de Barbearia</footer>
+        <footer className="app-footer">BarberFlow <span>•</span> Sistema de Gestão de Barbearia{process.env.NEXT_PUBLIC_DEMO_MODE === "true" && <><span>•</span> Modo demonstração</>}</footer>
       </main>
     </div>
   );

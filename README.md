@@ -26,6 +26,23 @@ Aplicação web acadêmica construída com Next.js, React, TypeScript e **MySQL 
 - Vitest para testes unitários e Playwright para testes de aceitação.
 - CSS responsivo próprio e Lucide React para ícones.
 
+## Modo demonstração na Vercel (sem MySQL)
+
+Para apresentar as telas sem configurar um servidor MySQL, adicione estas variáveis em Vercel → Settings → Environment Variables, no ambiente Production:
+
+```dotenv
+DEMO_MODE=true
+NEXT_PUBLIC_DEMO_MODE=true
+ADMIN_NAME=Administrador
+ADMIN_EMAIL=admin@barbearia.com
+ADMIN_PASSWORD=teste123
+AUTH_SECRET=gere-um-segredo-aleatorio-com-pelo-menos-32-caracteres
+```
+
+Nesse modo, o login é validado pelas variáveis de ambiente e os cadastros/agendamentos de demonstração são mantidos no `localStorage` do navegador. Não é necessário definir `DATABASE_URL`. Os dados são fictícios, ficam restritos ao navegador utilizado e podem ser apagados ao limpar os dados do site. O modo demonstração é apenas para apresentação visual e testes exploratórios; não substitui persistência MySQL, testes de integração ou evidências de gravação no banco. Para voltar ao modo normal, defina as duas variáveis `DEMO_MODE` e `NEXT_PUBLIC_DEMO_MODE` como `false`, configure o MySQL e execute `npm run db:setup`.
+
+**Segurança:** não use a senha de demonstração nem um `AUTH_SECRET` publicado em produção real. Gere um segredo novo e mantenha-o somente nas variáveis privadas da Vercel.
+
 ## Requisitos para executar localmente
 
 1. Node.js 20.9+ e npm.

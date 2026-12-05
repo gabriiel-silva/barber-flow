@@ -1,4 +1,9 @@
+import { demoApi } from "@/src/lib/demo-store";
+
 export async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === "true" && url.startsWith("/api/") && !url.startsWith("/api/auth/")) {
+    return demoApi<T>(url, init);
+  }
   const response = await fetch(url, {
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },

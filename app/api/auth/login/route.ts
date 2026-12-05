@@ -18,6 +18,15 @@ type UserRow = RowDataPacket & { id_usuario: number; nome: string; email: string
 export async function POST(request: NextRequest) {
   try {
     const input = schema.parse(await request.json());
+    if (process.env.DEMO_MODE === "true") {
+      const demoEmail = (process.env.ADMIN_EMAIL ?? "admin@barbearia.com").toLowerCase().trim();
+      const demoPassword = process.env.ADMIN_PASSWORD ?? "teste123";
+      if (input.email !== demoEmail || input.password !== demoPassword) return jsonError("E-mail ou senha inválidos.", 401);
+      const token = await createSession({ id: 1, name: process.env.ADMIN_NAME ?? "Administrador", email: demoEmail });
+      const response = NextResponse.json({ user: { name: process.env.ADMIN_NAME ?? "Administrador", email: demoEmail } });
+      response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions);
+      return response;
+    }
     const [rows] = await pool.execute<UserRow[]>(
       "SELECT id_usuario, nome, email, senha_hash, ativo FROM usuarios WHERE email = ? LIMIT 1",
       [input.email]
